@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Gamble Or Not</title>
+  <meta name="claude:search"
+    content="A random loadout roller for a Ready or Not challenge called Gamble Or Not. Press one button to roll a primary weapon type, a grenade and a long tactical, each picked with equal odds at every level, and reroll any slot on its own. Dark tactical look with police red and blue accents, like a loot roll or slot machine for a SWAT shooter.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0e1116;
+      --panel: #171b22;
+      --line: #2a303b;
+      --ink: #eef1f5;
+      --dim: #9aa3b2;
+      --red: #e63946;
+      --blue: #3a86ff
+    }
+
+    * {
+      box-sizing: border-box;
+      min-width: 0
+    }
+
+    body {
+      margin: 0;
+      background: radial-gradient(120% 60% at 50% 0, #1a2130, var(--bg) 70%);
+      color: var(--ink);
+      font: 16px/1.5 Barlow, system-ui, sans-serif;
+      min-height: 100vh;
+      overflow-x: clip
+    }
+
+    h1,
+    h2,
+    .v {
+      font-family: "Barlow Condensed", Impact, sans-serif
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 0;
+      border-radius: 10px;
+      min-height: 44px
+    }
+
+    button:focus-visible {
+      outline: 3px solid var(--blue);
+      outline-offset: 2px
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <style>
+    header {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 32px 16px 8px;
+      text-align: center
+    }
+
+    .lights {
+      height: 6px;
+      max-width: 220px;
+      margin: 0 auto 18px;
+      border-radius: 3px;
+      background: linear-gradient(90deg, var(--red) 50%, var(--blue) 50%);
+      box-shadow: 0 0 24px #e6394655, 0 0 24px #3a86ff55
+    }
+
+    h1 {
+      font-size: clamp(40px, 9vw, 64px);
+      line-height: 1;
+      margin: 0;
+      font-weight: 800;
+      letter-spacing: .01em
+    }
+
+    header p {
+      color: var(--dim);
+      margin: 8px 0 0
+    }
+  </style>
+  <header>
+    <div class="lights"></div>
+    <h1>Gamble Or Not</h1>
+    <p>Ready or Not random loadout. Every option at every level has equal odds.</p>
+  </header>
+
+  <style>
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 16px
+    }
+
+    .slots {
+      display: grid;
+      gap: 12px
+    }
+
+    .slot {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px
+    }
+
+    .slot h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--dim);
+      font-family: Barlow, sans-serif
+    }
+
+    .v {
+      font-size: clamp(28px, 6vw, 40px);
+      font-weight: 800;
+      line-height: 1.05;
+      margin: 2px 0
+    }
+
+    .path {
+      color: var(--dim);
+      font-size: 14px;
+      min-height: 21px
+    }
+
+    .slot.spin .v {
+      opacity: .45
+    }
+
+    .slot.land {
+      animation: land .35s ease-out
+    }
+
+    @keyframes land {
+      0% {
+        transform: scale(.97);
+        border-color: var(--blue)
+      }
+
+      100% {
+        transform: none
+      }
+    }
+
+    .re {
+      background: #232a35;
+      color: var(--ink);
+      padding: 0 14px;
+      font-size: 14px
+    }
+
+    .re:hover {
+      background: #2d3644
+    }
+
+    .go {
+      display: block;
+      width: 100%;
+      margin: 16px 0 10px;
+      min-height: 64px;
+      font-family: "Barlow Condensed", sans-serif;
+      font-weight: 800;
+      font-size: 28px;
+      color: #fff;
+      background: linear-gradient(90deg, var(--red), #b3202d 50%, #1f5fd1 50%, var(--blue));
+      box-shadow: 0 6px 24px #0008
+    }
+
+    .go:hover {
+      filter: brightness(1.1)
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px
+    }
+
+    .row button {
+      flex: 1 1 140px;
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font-size: 15px
+    }
+
+    .row button:hover {
+      border-color: var(--dim)
+    }
+  </style>
+  <main>
+    <div class="slots" id="slots"></div>
+    <button class="go" id="go">Roll loadout</button>
+    <div class="row">
+      <button id="copy">Copy loadout</button>
+      <button id="odds">Show odds</button>
+    </div>
+  </main>
+
+  <style>
+    section {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 8px 16px 40px
+    }
+
+    h3 {
+      font-family: "Barlow Condensed", sans-serif;
+      font-size: 22px;
+      margin: 20px 0 8px
+    }
+
+    ol {
+      margin: 0;
+      padding-left: 22px;
+      color: var(--dim);
+      font-size: 15px
+    }
+
+    ol li b {
+      color: var(--ink);
+      font-weight: 600
+    }
+
+    #oddsBox {
+      display: none;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 4px 18px 16px;
+      margin-top: 12px
+    }
+
+    .o {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 3.5em;
+      gap: 10px;
+      align-items: center;
+      font-size: 14px;
+      margin: 4px 0
+    }
+
+    .o i {
+      display: block;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--blue);
+      margin-top: 3px
+    }
+
+    .o span:last-child {
+      text-align: right;
+      color: var(--dim)
+    }
+  </style>
+  <section>
+    <div id="oddsBox"></div>
+    <h3>Recent rolls</h3>
+    <ol id="hist">
+      <li>No rolls yet.</li>
+    </ol>
+  </section>
+
+  <script>
+    {
+      const T = {
+        "Primary weapon": ["Shotgun", "Grenade launcher", {"Automatic": ["Battle Rifle", "Assault Rifle", "Submachine Gun"]}, "PWD"],
+        "Grenades": ["Flashbang", "9-bang flash grenade", "CS Gas Grenade", "Stinger"],
+        "Long tactical": ["Shield", "Mirror Gun", {"Breaching tools": ["Battering Ram", "Breaching shotgun"]}, "Flashbang shotgun", {"Grenade launcher": ["Flash", "Gas", "Stinger"]}]
+      };
+      const cats = Object.keys(T);
+      const rnd = n => {const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n;};
+      const pick = list => {
+        const path = [];
+        let x = list[rnd(list.length)];
+        while (typeof x === "object") {const k = Object.keys(x)[0]; path.push(k); x = x[k][rnd(x[k].length)];}
+        return {v: x, path};
+      };
+      const label = r => r.path.length ? r.path.join(" › ") + " › " + r.v : r.v;
+
+      let state = {cur: {}, hist: []};
+      const $ = id => document.getElementById(id);
+      const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+
+      $("slots").innerHTML = cats.map((c, i) => `
+  <div class="slot" id="s${i}">
+    <div><h2>${c}</h2><div class="v" id="v${i}">—</div><div class="path" id="p${i}"></div></div>
+    <button class="re" data-i="${i}" aria-label="Reroll ${c}">Reroll</button>
+  </div>`).join("");
+
+      const show = i => {
+        const r = state.cur[cats[i]];
+        $("v" + i).textContent = r ? r.v : "—";
+        $("p" + i).textContent = r && r.path.length ? r.path.join(" › ") : "";
+      };
+      const renderHist = () => {
+        $("hist").innerHTML = state.hist.length
+          ? state.hist.map(h => `<li>${cats.map(c => `<b>${esc(h[c] || "—")}</b>`).join(" · ")}</li>`).join("")
+          : "<li>No rolls yet.</li>";
+      };
+      const snap = () => window.claude?.hot?.snapshot?.(() => state);
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      const spin = (idx, done) => {
+        if (reduced) {done(); return;}
+        idx.forEach(i => $("s" + i).classList.add("spin"));
+        let n = 0;
+        const t = setInterval(() => {
+          idx.forEach(i => {const r = pick(T[cats[i]]); $("v" + i).textContent = r.v;});
+          if (++n > 9) {clearInterval(t); idx.forEach(i => $("s" + i).classList.remove("spin")); done();}
+        }, 55);
+      };
+      const roll = idx => {
+        spin(idx, () => {
+          idx.forEach(i => {
+            state.cur[cats[i]] = pick(T[cats[i]]);
+            show(i);
+            const s = $("s" + i); s.classList.remove("land"); void s.offsetWidth; s.classList.add("land");
+          });
+          state.hist.unshift(Object.fromEntries(cats.map(c => [c, state.cur[c] ? state.cur[c].v : ""])));
+          state.hist = state.hist.slice(0, 8);
+          renderHist(); snap();
+        });
+      };
+
+      $("go").addEventListener("click", () => roll(cats.map((_, i) => i)));
+      $("slots").addEventListener("click", e => {const b = e.target.closest(".re"); if (b) roll([+b.dataset.i]);});
+
+      $("copy").addEventListener("click", async () => {
+        const txt = "Gamble Or Not loadout\n" + cats.map(c => `${c}: ${state.cur[c] ? label(state.cur[c]) : "—"}`).join("\n");
+        const b = $("copy");
+        try {await navigator.clipboard.writeText(txt); b.textContent = "Copied";}
+        catch {b.textContent = "Copy failed";}
+        setTimeout(() => b.textContent = "Copy loadout", 1500);
+      });
+
+      // odds table
+      const odds = (list, p, out, pre) => list.forEach(x => {
+        const q = p / list.length;
+        if (typeof x === "object") {const k = Object.keys(x)[0]; odds(x[k], q, out, pre + k + " › ");}
+        else out.push([pre + x, q]);
+      });
+      $("oddsBox").innerHTML = cats.map(c => {
+        const out = []; odds(T[c], 1, out, "");
+        return `<h3>${c}</h3>` + out.map(([n, q]) =>
+          `<div class="o"><span>${esc(n)}<i style="width:${(q * 100).toFixed(1)}%"></i></span><span>${(q * 100).toFixed(1)}%</span></div>`).join("");
+      }).join("");
+      $("odds").addEventListener("click", () => {
+        const box = $("oddsBox"), open = box.style.display === "block";
+        box.style.display = open ? "none" : "block";
+        $("odds").textContent = open ? "Show odds" : "Hide odds";
+      });
+
+      const start = d => {
+        if (d && d.cur) state = {cur: d.cur, hist: d.hist || []};
+        cats.forEach((_, i) => show(i)); renderHist();
+      };
+      window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+    }
+  </script>
+</body>
+
+</html>
