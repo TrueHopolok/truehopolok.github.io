@@ -1,389 +1,714 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Gamble Or Not</title>
+		<meta
+			name="claude:search"
+			content="A random loadout roller for a Ready or Not challenge called Gamble Or Not. Press one button to roll a primary weapon, a grenade and a long tactical, each picked with equal odds at every level, watch the slots spin and lock in one by one, and reroll any slot on its own. Dark tactical look with police red and blue lights and an optional background picture you add yourself, like a loot roll or slot machine for a SWAT shooter."
+		/>
+		<script>
+			/* ================= SETTINGS: edit these ================= */
+			const SETTINGS = {
+				background: "background.avif", // background image: file name next to this page or a URL, e.g. "menu.jpg"
+				icon: "icon.jpg", // browser tab icon: file name or URL, e.g. "icon.png" (png, ico or svg)
+				rollSeconds: 1.5, // total roll time: the LAST row locks at this moment
+				rowGapSeconds: 0.45, // how far apart the rows lock (earlier rows stop this much sooner)
+				followReducedMotion: false, // true = obey the OS "reduce animations" setting (short roll, no effects)
+			};
+			if (
+				SETTINGS.followReducedMotion &&
+				matchMedia("(prefers-reduced-motion: reduce)").matches
+			)
+				document.documentElement.classList.add("calm");
+			/* ======================================================== */
+			if (SETTINGS.icon)
+				document.write(
+					'<link rel="icon" href="' + SETTINGS.icon.replace(/"/g, "%22") + '">',
+				);
+			if (SETTINGS.background)
+				document.documentElement.style.setProperty(
+					"--bg-image",
+					'url("' + SETTINGS.background.replace(/"/g, "%22") + '")',
+				);
+		</script>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap"
+			rel="stylesheet"
+		/>
+		<style>
+			:root {
+				color-scheme: dark;
+				--bg: #0e1116;
+				--panel: #171b22e6;
+				--line: #2a303b;
+				--ink: #eef1f5;
+				--dim: #a3acbb;
+				--red: #e63946;
+				--blue: #3a86ff;
+			}
+			* {
+				box-sizing: border-box;
+				min-width: 0;
+			}
+			body {
+				margin: 0;
+				background: var(--bg);
+				color: var(--ink);
+				font:
+					16px/1.5 Barlow,
+					system-ui,
+					sans-serif;
+				min-height: 100vh;
+				overflow-x: clip;
+			}
+			h1,
+			h2,
+			.v {
+				font-family: "Barlow Condensed", Impact, sans-serif;
+			}
+			button,
+			label.btn {
+				font: inherit;
+				cursor: pointer;
+				border: 0;
+				border-radius: 10px;
+				min-height: 44px;
+			}
+			button:focus-visible,
+			label.btn:focus-within {
+				outline: 3px solid var(--blue);
+				outline-offset: 2px;
+			}
+			.calm *,
+			.calm *::before,
+			.calm *::after {
+				animation: none !important;
+				transition: none !important;
+			}
+		</style>
+	</head>
+	<body>
+		<style>
+			#bgimg {
+				position: fixed;
+				inset: 0;
+				z-index: -2;
+				background: radial-gradient(120% 60% at 50% 0, #1a2130, var(--bg) 70%);
+			}
+			#bgimg::before {
+				content: "";
+				position: absolute;
+				inset: 0;
+				background: var(--bg-image, none) center/cover no-repeat;
+				filter: saturate(0.85);
+			}
+			#bgimg::after {
+				content: "";
+				position: absolute;
+				inset: 0;
+				background: linear-gradient(
+					180deg,
+					#0e111699,
+					#0e1116d9 60%,
+					#0e1116f2
+				);
+			}
+			#strobe {
+				position: fixed;
+				inset: 0;
+				z-index: -1;
+				pointer-events: none;
+				opacity: 0;
+			}
+			body.rolling #strobe {
+				animation: strobe 0.5s steps(2) infinite;
+			}
+			@keyframes strobe {
+				0% {
+					opacity: 1;
+					background: radial-gradient(
+						60% 50% at 0 0,
+						#e6394640,
+						transparent 70%
+					);
+				}
+				100% {
+					opacity: 1;
+					background: radial-gradient(
+						60% 50% at 100% 0,
+						#3a86ff40,
+						transparent 70%
+					);
+				}
+			}
+			header {
+				max-width: 760px;
+				margin: 0 auto;
+				padding: 32px 16px 8px;
+				text-align: center;
+			}
+			.lights {
+				display: flex;
+				height: 8px;
+				max-width: 240px;
+				margin: 0 auto 18px;
+				border-radius: 4px;
+				overflow: hidden;
+			}
+			.lights i {
+				flex: 1;
+				background: var(--red);
+				box-shadow: 0 0 20px var(--red);
+			}
+			.lights i + i {
+				background: var(--blue);
+				box-shadow: 0 0 20px var(--blue);
+			}
+			body.rolling .lights i {
+				animation: blink 0.25s steps(2) infinite;
+			}
+			body.rolling .lights i + i {
+				animation-delay: 0.125s;
+			}
+			@keyframes blink {
+				50% {
+					opacity: 0.15;
+				}
+			}
+			h1 {
+				font-size: clamp(40px, 9vw, 64px);
+				line-height: 1;
+				margin: 0;
+				font-weight: 800;
+				letter-spacing: 0.01em;
+				text-shadow: 0 2px 20px #000a;
+			}
+			header p {
+				color: var(--dim);
+				margin: 8px 0 0;
+			}
+		</style>
+		<div id="bgimg"></div>
+		<div id="strobe"></div>
+		<header>
+			<div class="lights"><i></i><i></i></div>
+			<h1>Gamble Or Not</h1>
+			<p>
+				Ready or Not random loadout. Every option at every level has equal odds.
+			</p>
+		</header>
 
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Gamble Or Not</title>
-  <meta name="claude:search"
-    content="A random loadout roller for a Ready or Not challenge called Gamble Or Not. Press one button to roll a primary weapon type, a grenade and a long tactical, each picked with equal odds at every level, and reroll any slot on its own. Dark tactical look with police red and blue accents, like a loot roll or slot machine for a SWAT shooter.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link
-    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap"
-    rel="stylesheet">
-  <style>
-    :root {
-      color-scheme: dark;
-      --bg: #0e1116;
-      --panel: #171b22;
-      --line: #2a303b;
-      --ink: #eef1f5;
-      --dim: #9aa3b2;
-      --red: #e63946;
-      --blue: #3a86ff
-    }
+		<style>
+			main {
+				max-width: 760px;
+				margin: 0 auto;
+				padding: 16px;
+			}
+			.slots {
+				display: grid;
+				gap: 12px;
+			}
+			.slot {
+				position: relative;
+				overflow: hidden;
+				background: var(--panel);
+				backdrop-filter: blur(6px);
+				border: 1px solid var(--line);
+				border-radius: 14px;
+				padding: 16px 18px;
+				display: grid;
+				grid-template-columns: minmax(0, 1fr) auto;
+				align-items: center;
+				gap: 12px;
+				transition: border-color 0.2s;
+			}
+			.slot h2 {
+				margin: 0;
+				font-size: 14px;
+				font-weight: 600;
+				color: var(--dim);
+				font-family: Barlow, sans-serif;
+			}
+			.v {
+				font-size: clamp(28px, 6vw, 40px);
+				font-weight: 800;
+				line-height: 1.05;
+				margin: 2px 0;
+				height: 1.05em;
+				overflow: hidden;
+			}
+			.v span {
+				display: block;
+			}
+			.path {
+				color: var(--dim);
+				font-size: 14px;
+				min-height: 21px;
+			}
+			.slot.spin {
+				border-color: #3a86ff88;
+			}
+			.slot.spin .v span {
+				animation: reel 0.07s linear infinite;
+				filter: blur(1px);
+				color: #cfd6e2;
+			}
+			@keyframes reel {
+				from {
+					transform: translateY(-60%);
+				}
+				to {
+					transform: translateY(60%);
+				}
+			}
+			.slot.land {
+				animation: land 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+			}
+			.slot.land::after {
+				content: "";
+				position: absolute;
+				inset: 0;
+				background: linear-gradient(
+					100deg,
+					transparent 30%,
+					#ffffff30 50%,
+					transparent 70%
+				);
+				animation: sweep 0.6s ease-out forwards;
+				pointer-events: none;
+			}
+			@keyframes land {
+				0% {
+					transform: scale(0.94);
+					border-color: var(--red);
+				}
+				60% {
+					transform: scale(1.02);
+				}
+				100% {
+					transform: none;
+					border-color: var(--line);
+				}
+			}
+			@keyframes sweep {
+				from {
+					transform: translateX(-100%);
+				}
+				to {
+					transform: translateX(100%);
+				}
+			}
+			.re {
+				background: #232a35;
+				color: var(--ink);
+				padding: 0 14px;
+				font-size: 14px;
+			}
+			.re:hover {
+				background: #2d3644;
+			}
+			.re:disabled,
+			.go:disabled {
+				cursor: wait;
+				opacity: 0.6;
+			}
+			.go {
+				position: relative;
+				overflow: hidden;
+				display: block;
+				width: 100%;
+				margin: 16px 0 10px;
+				min-height: 68px;
+				font-family: "Barlow Condensed", sans-serif;
+				font-weight: 800;
+				font-size: 30px;
+				color: #fff;
+				background: linear-gradient(
+					90deg,
+					var(--red),
+					#b3202d 50%,
+					#1f5fd1 50%,
+					var(--blue)
+				);
+				box-shadow: 0 6px 24px #0008;
+				transition: transform 0.08s;
+			}
+			.go:hover {
+				filter: brightness(1.1);
+			}
+			.go:active {
+				transform: scale(0.97);
+			}
+			body.rolling .go {
+				animation: shake 0.12s linear infinite;
+			}
+			@keyframes shake {
+				25% {
+					transform: translateX(-2px) rotate(-0.4deg);
+				}
+				75% {
+					transform: translateX(2px) rotate(0.4deg);
+				}
+			}
+			.row {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 8px;
+			}
+			.row > * {
+				flex: 1 1 140px;
+				background: #0e1116aa;
+				border: 1px solid var(--line);
+				color: var(--ink);
+				font-size: 15px;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				padding: 0 12px;
+			}
+			.row > *:hover {
+				border-color: var(--dim);
+			}
+		</style>
+		<main>
+			<div class="slots" id="slots"></div>
+			<button class="go" id="go">Roll loadout</button>
+			<div class="row">
+				<button id="copy">Copy loadout</button>
+				<button id="odds">Show odds</button>
+				<button id="snd" aria-pressed="true">Sound on</button>
+			</div>
+		</main>
 
-    * {
-      box-sizing: border-box;
-      min-width: 0
-    }
+		<style>
+			section {
+				max-width: 760px;
+				margin: 0 auto;
+				padding: 8px 16px 40px;
+			}
+			h3 {
+				font-family: "Barlow Condensed", sans-serif;
+				font-size: 22px;
+				margin: 20px 0 8px;
+			}
+			ol {
+				margin: 0;
+				padding-left: 22px;
+				color: var(--dim);
+				font-size: 15px;
+			}
+			ol li b {
+				color: var(--ink);
+				font-weight: 600;
+			}
+			#oddsBox {
+				display: none;
+				background: var(--panel);
+				border: 1px solid var(--line);
+				border-radius: 14px;
+				padding: 4px 18px 16px;
+				margin-top: 12px;
+			}
+			.o {
+				display: grid;
+				grid-template-columns: minmax(0, 1fr) 3.5em;
+				gap: 10px;
+				align-items: center;
+				font-size: 14px;
+				margin: 4px 0;
+			}
+			.o i {
+				display: block;
+				height: 6px;
+				border-radius: 3px;
+				background: var(--blue);
+				margin-top: 3px;
+			}
+			.o span:last-child {
+				text-align: right;
+				color: var(--dim);
+			}
+		</style>
+		<section>
+			<div id="oddsBox"></div>
+			<h3>Recent rolls</h3>
+			<ol id="hist">
+				<li>No rolls yet.</li>
+			</ol>
+		</section>
 
-    body {
-      margin: 0;
-      background: radial-gradient(120% 60% at 50% 0, #1a2130, var(--bg) 70%);
-      color: var(--ink);
-      font: 16px/1.5 Barlow, system-ui, sans-serif;
-      min-height: 100vh;
-      overflow-x: clip
-    }
+		<script>
+			{
+				// ===== LOADOUT TREE: a string is a final pick, {"Name":[...]} is a subcategory with its own equal split =====
+				const T = {
+					"Primary weapon": [
+						"Grenade Launcher",
+						"Shotgun",
+						"Assault Rifle",
+						{ Submachine: ["Submachine Gun", "PWD"] },
+						"Battle Rifle",
+					],
+					Grenades: [
+						"Flashbang",
+						"9-bang flash grenade",
+						"CS Gas Grenade",
+						"Stinger",
+					],
+					"Long tactical": [
+						"Shield",
+						"Mirror Gun",
+						"Battering Ram",
+						"Breaching shotgun",
+						"Flashbang shotgun",
+						{ "Grenade launcher": ["Flash", "Gas", "Stinger"] },
+					],
+				};
+				const cats = Object.keys(T);
+				const rnd = (n) => {
+					const a = new Uint32Array(1);
+					crypto.getRandomValues(a);
+					return a[0] % n;
+				};
+				const pick = (list) => {
+					const path = [];
+					let x = list[rnd(list.length)];
+					while (typeof x === "object") {
+						const k = Object.keys(x)[0];
+						path.push(k);
+						x = x[k][rnd(x[k].length)];
+					}
+					return { v: x, path };
+				};
+				const label = (r) =>
+					r.path.length ? r.path.join(" › ") + " › " + r.v : r.v;
+				const $ = (id) => document.getElementById(id);
+				const esc = (s) =>
+					String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+				const store = {
+					get(k) {
+						try {
+							return localStorage.getItem(k);
+						} catch {
+							return null;
+						}
+					},
+					set(k, v) {
+						try {
+							localStorage.setItem(k, v);
+							return true;
+						} catch {
+							return false;
+						}
+					},
+					del(k) {
+						try {
+							localStorage.removeItem(k);
+						} catch {}
+					},
+				};
 
-    h1,
-    h2,
-    .v {
-      font-family: "Barlow Condensed", Impact, sans-serif
-    }
+				let state = { cur: {}, hist: [] };
+				let busy = false;
+				let sound = store.get("gon-sound") !== "off";
 
-    button {
-      font: inherit;
-      cursor: pointer;
-      border: 0;
-      border-radius: 10px;
-      min-height: 44px
-    }
-
-    button:focus-visible {
-      outline: 3px solid var(--blue);
-      outline-offset: 2px
-    }
-
-    @media (prefers-reduced-motion:reduce) {
-
-      *,
-      *::before,
-      *::after {
-        animation: none !important;
-        transition: none !important
-      }
-    }
-  </style>
-</head>
-
-<body>
-  <style>
-    header {
-      max-width: 760px;
-      margin: 0 auto;
-      padding: 32px 16px 8px;
-      text-align: center
-    }
-
-    .lights {
-      height: 6px;
-      max-width: 220px;
-      margin: 0 auto 18px;
-      border-radius: 3px;
-      background: linear-gradient(90deg, var(--red) 50%, var(--blue) 50%);
-      box-shadow: 0 0 24px #e6394655, 0 0 24px #3a86ff55
-    }
-
-    h1 {
-      font-size: clamp(40px, 9vw, 64px);
-      line-height: 1;
-      margin: 0;
-      font-weight: 800;
-      letter-spacing: .01em
-    }
-
-    header p {
-      color: var(--dim);
-      margin: 8px 0 0
-    }
-  </style>
-  <header>
-    <div class="lights"></div>
-    <h1>Gamble Or Not</h1>
-    <p>Ready or Not random loadout. Every option at every level has equal odds.</p>
-  </header>
-
-  <style>
-    main {
-      max-width: 760px;
-      margin: 0 auto;
-      padding: 16px
-    }
-
-    .slots {
-      display: grid;
-      gap: 12px
-    }
-
-    .slot {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 16px 18px;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 12px
-    }
-
-    .slot h2 {
-      margin: 0;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--dim);
-      font-family: Barlow, sans-serif
-    }
-
-    .v {
-      font-size: clamp(28px, 6vw, 40px);
-      font-weight: 800;
-      line-height: 1.05;
-      margin: 2px 0
-    }
-
-    .path {
-      color: var(--dim);
-      font-size: 14px;
-      min-height: 21px
-    }
-
-    .slot.spin .v {
-      opacity: .45
-    }
-
-    .slot.land {
-      animation: land .35s ease-out
-    }
-
-    @keyframes land {
-      0% {
-        transform: scale(.97);
-        border-color: var(--blue)
-      }
-
-      100% {
-        transform: none
-      }
-    }
-
-    .re {
-      background: #232a35;
-      color: var(--ink);
-      padding: 0 14px;
-      font-size: 14px
-    }
-
-    .re:hover {
-      background: #2d3644
-    }
-
-    .go {
-      display: block;
-      width: 100%;
-      margin: 16px 0 10px;
-      min-height: 64px;
-      font-family: "Barlow Condensed", sans-serif;
-      font-weight: 800;
-      font-size: 28px;
-      color: #fff;
-      background: linear-gradient(90deg, var(--red), #b3202d 50%, #1f5fd1 50%, var(--blue));
-      box-shadow: 0 6px 24px #0008
-    }
-
-    .go:hover {
-      filter: brightness(1.1)
-    }
-
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px
-    }
-
-    .row button {
-      flex: 1 1 140px;
-      background: transparent;
-      border: 1px solid var(--line);
-      color: var(--ink);
-      font-size: 15px
-    }
-
-    .row button:hover {
-      border-color: var(--dim)
-    }
-  </style>
-  <main>
-    <div class="slots" id="slots"></div>
-    <button class="go" id="go">Roll loadout</button>
-    <div class="row">
-      <button id="copy">Copy loadout</button>
-      <button id="odds">Show odds</button>
-    </div>
-  </main>
-
-  <style>
-    section {
-      max-width: 760px;
-      margin: 0 auto;
-      padding: 8px 16px 40px
-    }
-
-    h3 {
-      font-family: "Barlow Condensed", sans-serif;
-      font-size: 22px;
-      margin: 20px 0 8px
-    }
-
-    ol {
-      margin: 0;
-      padding-left: 22px;
-      color: var(--dim);
-      font-size: 15px
-    }
-
-    ol li b {
-      color: var(--ink);
-      font-weight: 600
-    }
-
-    #oddsBox {
-      display: none;
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 4px 18px 16px;
-      margin-top: 12px
-    }
-
-    .o {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 3.5em;
-      gap: 10px;
-      align-items: center;
-      font-size: 14px;
-      margin: 4px 0
-    }
-
-    .o i {
-      display: block;
-      height: 6px;
-      border-radius: 3px;
-      background: var(--blue);
-      margin-top: 3px
-    }
-
-    .o span:last-child {
-      text-align: right;
-      color: var(--dim)
-    }
-  </style>
-  <section>
-    <div id="oddsBox"></div>
-    <h3>Recent rolls</h3>
-    <ol id="hist">
-      <li>No rolls yet.</li>
-    </ol>
-  </section>
-
-  <script>
-    {
-      const T = {
-        "Primary weapon": ["Shotgun", "Grenade launcher", {"Automatic": ["Battle Rifle", "Assault Rifle", "Submachine Gun"]}, "PWD"],
-        "Grenades": ["Flashbang", "9-bang flash grenade", "CS Gas Grenade", "Stinger"],
-        "Long tactical": ["Shield", "Mirror Gun", {"Breaching tools": ["Battering Ram", "Breaching shotgun"]}, "Flashbang shotgun", {"Grenade launcher": ["Flash", "Gas", "Stinger"]}]
-      };
-      const cats = Object.keys(T);
-      const rnd = n => {const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n;};
-      const pick = list => {
-        const path = [];
-        let x = list[rnd(list.length)];
-        while (typeof x === "object") {const k = Object.keys(x)[0]; path.push(k); x = x[k][rnd(x[k].length)];}
-        return {v: x, path};
-      };
-      const label = r => r.path.length ? r.path.join(" › ") + " › " + r.v : r.v;
-
-      let state = {cur: {}, hist: []};
-      const $ = id => document.getElementById(id);
-      const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
-
-      $("slots").innerHTML = cats.map((c, i) => `
+				$("slots").innerHTML = cats
+					.map(
+						(c, i) => `
   <div class="slot" id="s${i}">
-    <div><h2>${c}</h2><div class="v" id="v${i}">—</div><div class="path" id="p${i}"></div></div>
+    <div><h2>${c}</h2><div class="v" id="v${i}"><span>—</span></div><div class="path" id="p${i}"></div></div>
     <button class="re" data-i="${i}" aria-label="Reroll ${c}">Reroll</button>
-  </div>`).join("");
+  </div>`,
+					)
+					.join("");
 
-      const show = i => {
-        const r = state.cur[cats[i]];
-        $("v" + i).textContent = r ? r.v : "—";
-        $("p" + i).textContent = r && r.path.length ? r.path.join(" › ") : "";
-      };
-      const renderHist = () => {
-        $("hist").innerHTML = state.hist.length
-          ? state.hist.map(h => `<li>${cats.map(c => `<b>${esc(h[c] || "—")}</b>`).join(" · ")}</li>`).join("")
-          : "<li>No rolls yet.</li>";
-      };
-      const snap = () => window.claude?.hot?.snapshot?.(() => state);
-      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+				const setV = (i, t) => {
+					$("v" + i).firstChild.textContent = t;
+				};
+				const show = (i) => {
+					const r = state.cur[cats[i]];
+					setV(i, r ? r.v : "—");
+					$("p" + i).textContent = r && r.path.length ? r.path.join(" › ") : "";
+				};
+				const renderHist = () => {
+					$("hist").innerHTML = state.hist.length
+						? state.hist
+								.map(
+									(h) =>
+										`<li>${cats.map((c) => `<b>${esc(h[c] || "—")}</b>`).join(" · ")}</li>`,
+								)
+								.join("")
+						: "<li>No rolls yet.</li>";
+				};
+				const snap = () => window.claude?.hot?.snapshot?.(() => state);
 
-      const spin = (idx, done) => {
-        if (reduced) {done(); return;}
-        idx.forEach(i => $("s" + i).classList.add("spin"));
-        let n = 0;
-        const t = setInterval(() => {
-          idx.forEach(i => {const r = pick(T[cats[i]]); $("v" + i).textContent = r.v;});
-          if (++n > 9) {clearInterval(t); idx.forEach(i => $("s" + i).classList.remove("spin")); done();}
-        }, 55);
-      };
-      const roll = idx => {
-        spin(idx, () => {
-          idx.forEach(i => {
-            state.cur[cats[i]] = pick(T[cats[i]]);
-            show(i);
-            const s = $("s" + i); s.classList.remove("land"); void s.offsetWidth; s.classList.add("land");
-          });
-          state.hist.unshift(Object.fromEntries(cats.map(c => [c, state.cur[c] ? state.cur[c].v : ""])));
-          state.hist = state.hist.slice(0, 8);
-          renderHist(); snap();
-        });
-      };
+				// --- sound (tiny synth ticks, no files) ---
+				let ac;
+				const beep = (f, d, type = "square", vol = 0.05) => {
+					if (!sound) return;
+					try {
+						ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+						const o = ac.createOscillator(),
+							g = ac.createGain();
+						o.type = type;
+						o.frequency.value = f;
+						g.gain.setValueAtTime(vol, ac.currentTime);
+						g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + d);
+						o.connect(g).connect(ac.destination);
+						o.start();
+						o.stop(ac.currentTime + d);
+					} catch {}
+				};
+				const updSnd = () => {
+					$("snd").textContent = sound ? "Sound on" : "Sound off";
+					$("snd").setAttribute("aria-pressed", sound);
+				};
+				updSnd();
+				$("snd").addEventListener("click", () => {
+					sound = !sound;
+					store.set("gon-sound", sound ? "on" : "off");
+					updSnd();
+					beep(660, 0.08);
+				});
 
-      $("go").addEventListener("click", () => roll(cats.map((_, i) => i)));
-      $("slots").addEventListener("click", e => {const b = e.target.closest(".re"); if (b) roll([+b.dataset.i]);});
+				// --- roll with staggered reel stops ---
+				const reduced = document.documentElement.classList.contains("calm");
+				const lock = (on) => {
+					busy = on;
+					document.body.classList.toggle("rolling", on);
+					$("go").disabled = on;
+					document.querySelectorAll(".re").forEach((b) => (b.disabled = on));
+				};
 
-      $("copy").addEventListener("click", async () => {
-        const txt = "Gamble Or Not loadout\n" + cats.map(c => `${c}: ${state.cur[c] ? label(state.cur[c]) : "—"}`).join("\n");
-        const b = $("copy");
-        try {await navigator.clipboard.writeText(txt); b.textContent = "Copied";}
-        catch {b.textContent = "Copy failed";}
-        setTimeout(() => b.textContent = "Copy loadout", 1500);
-      });
+				const roll = (idx) => {
+					if (busy) return;
+					lock(true);
+					beep(220, 0.15, "sawtooth", 0.04);
+					const total = reduced
+						? 150
+						: Math.max(0.2, Number(SETTINGS.rollSeconds) || 3) * 1000;
+					const step = reduced
+						? 0
+						: Math.min(
+								Math.max(0, Number(SETTINGS.rowGapSeconds) || 0) * 1000,
+								total / Math.max(1, idx.length),
+							);
+					const t0 = performance.now();
+					const stopAt = idx.map(
+						(i, k) => t0 + total - (idx.length - 1 - k) * step,
+					);
+					const left = new Set(idx);
+					let last = 0;
+					const tick = (now) => {
+						if (now - last > 60) {
+							last = now;
+							left.forEach((i) => setV(i, pick(T[cats[i]]).v));
+							if (left.size) beep(900 + rnd(300), 0.03, "square", 0.02);
+						}
+						idx.forEach((i, k) => {
+							if (left.has(i) && now >= stopAt[k]) {
+								left.delete(i);
+								state.cur[cats[i]] = pick(T[cats[i]]);
+								const s = $("s" + i);
+								s.classList.remove("spin", "land");
+								void s.offsetWidth;
+								s.classList.add("land");
+								show(i);
+								beep(left.size ? 520 : 780, 0.18, "triangle", 0.08);
+							}
+						});
+						if (left.size) requestAnimationFrame(tick);
+						else {
+							if (idx.length > 1)
+								setTimeout(() => beep(1040, 0.25, "triangle", 0.07), 120);
+							state.hist.unshift(
+								Object.fromEntries(
+									cats.map((c) => [c, state.cur[c] ? state.cur[c].v : ""]),
+								),
+							);
+							state.hist = state.hist.slice(0, 8);
+							renderHist();
+							snap();
+							lock(false);
+						}
+					};
+					idx.forEach((i) => $("s" + i).classList.add("spin"));
+					requestAnimationFrame(tick);
+				};
 
-      // odds table
-      const odds = (list, p, out, pre) => list.forEach(x => {
-        const q = p / list.length;
-        if (typeof x === "object") {const k = Object.keys(x)[0]; odds(x[k], q, out, pre + k + " › ");}
-        else out.push([pre + x, q]);
-      });
-      $("oddsBox").innerHTML = cats.map(c => {
-        const out = []; odds(T[c], 1, out, "");
-        return `<h3>${c}</h3>` + out.map(([n, q]) =>
-          `<div class="o"><span>${esc(n)}<i style="width:${(q * 100).toFixed(1)}%"></i></span><span>${(q * 100).toFixed(1)}%</span></div>`).join("");
-      }).join("");
-      $("odds").addEventListener("click", () => {
-        const box = $("oddsBox"), open = box.style.display === "block";
-        box.style.display = open ? "none" : "block";
-        $("odds").textContent = open ? "Show odds" : "Hide odds";
-      });
+				$("go").addEventListener("click", () => roll(cats.map((_, i) => i)));
+				$("slots").addEventListener("click", (e) => {
+					const b = e.target.closest(".re");
+					if (b) roll([+b.dataset.i]);
+				});
+				addEventListener("keydown", (e) => {
+					if (
+						(e.code === "Space" || e.key === "r") &&
+						!/INPUT|BUTTON|TEXTAREA/.test(e.target.tagName)
+					) {
+						e.preventDefault();
+						$("go").click();
+					}
+				});
 
-      const start = d => {
-        if (d && d.cur) state = {cur: d.cur, hist: d.hist || []};
-        cats.forEach((_, i) => show(i)); renderHist();
-      };
-      window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
-    }
-  </script>
-</body>
+				$("copy").addEventListener("click", async () => {
+					const txt =
+						"Gamble Or Not loadout\n" +
+						cats
+							.map((c) => `${c}: ${state.cur[c] ? label(state.cur[c]) : "—"}`)
+							.join("\n");
+					const b = $("copy");
+					try {
+						await navigator.clipboard.writeText(txt);
+						b.textContent = "Copied";
+					} catch {
+						b.textContent = "Copy failed";
+					}
+					setTimeout(() => (b.textContent = "Copy loadout"), 1500);
+				});
 
+				// --- odds ---
+				const odds = (list, p, out, pre) =>
+					list.forEach((x) => {
+						const q = p / list.length;
+						if (typeof x === "object") {
+							const k = Object.keys(x)[0];
+							odds(x[k], q, out, pre + k + " › ");
+						} else out.push([pre + x, q]);
+					});
+				$("oddsBox").innerHTML = cats
+					.map((c) => {
+						const out = [];
+						odds(T[c], 1, out, "");
+						return (
+							`<h3>${c}</h3>` +
+							out
+								.map(
+									([n, q]) =>
+										`<div class="o"><span>${esc(n)}<i style="width:${(q * 100).toFixed(1)}%"></i></span><span>${(q * 100).toFixed(1)}%</span></div>`,
+								)
+								.join("")
+						);
+					})
+					.join("");
+				$("odds").addEventListener("click", () => {
+					const box = $("oddsBox"),
+						open = box.style.display === "block";
+					box.style.display = open ? "none" : "block";
+					$("odds").textContent = open ? "Show odds" : "Hide odds";
+				});
+
+				const start = (d) => {
+					if (d && d.cur) state = { cur: d.cur, hist: d.hist || [] };
+					cats.forEach((_, i) => show(i));
+					renderHist();
+				};
+				window.claude?.hot?.ready
+					? window.claude.hot.ready(start)
+					: start(window.claude?.hot?.data ?? {});
+			}
+		</script>
+	</body>
 </html>
